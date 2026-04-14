@@ -33,23 +33,25 @@ const handleAddToCart = (product) => {
 
 };
 
-  const state =
-    localStorage.getItem("selectedState")
-    || "Telangana";
+ const state =
+  localStorage.getItem("selectedState");
+
+const validState =
+  state && state.trim() !== ""
+    ? state
+    : "Telangana";
 
   const vegetables = [
     "Tomato",
-    "Onion",
+    "BeetRoot",
     "Potato",
     "Carrot",
     "Cabbage",
     "Brinjal",
     "Beans",
     "Cauliflower",
-    "Green Chilli",
-    "Cucumber",
-    "Pumpkin",
-    "Spinach"
+    "spinach",
+    "Green chilli"
   ];
 
   const [prices, setPrices] =
@@ -60,53 +62,60 @@ const handleAddToCart = (product) => {
 
   /* FETCH PRICES */
 
-  const fetchPrices = async () => {
+const fetchPrices = async () => {
 
-    try {
+  try {
 
-      const results =
-        await Promise.all(
+    let results = [];
 
-          vegetables.map(async (veg) => {
+    for (let veg of vegetables) {
 
-            try {
+      try {
 
-              const res =
-                await axios.get(
-                  "http://localhost:5000/agmarket-prices",
-                  {
-                    params: {
-                      commodity: veg,
-                      state: state
-                    }
-                  }
-                );
-
-              return res.data;
-
-            } catch {
-
-              return {
-                commodity: veg,
-                mandi: "Unavailable",
-                price_per_kg: "0.00"
-              };
-
+        const res = await axios.get(
+          "http://localhost:5000/agmarket-prices",
+          {
+            params: {
+              commodity: veg,
+              state: state
             }
-
-          })
-
+          }
         );
 
-      setPrices(results);
+        results.push(res.data);
 
-    } catch (error) {
+      } catch (err) {
 
-      console.log(error);
+        console.log("Error:", veg, err.message);
+
+        results.push({
+          commodity: veg,
+          mandi: "Unavailable",
+          price_per_kg: "0.00"
+        });
+
+      }
+
+      // IMPORTANT: Delay to avoid 429 error
+      await new Promise(
+        resolve =>
+          setTimeout(resolve, 500)
+      );
 
     }
 
-  };
+    setPrices(results);
+
+  } catch (error) {
+
+    console.log(error);
+
+  }
+
+};
+
+
+
 
   useEffect(() => {
 
